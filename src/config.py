@@ -8,10 +8,9 @@ MODELS_DIR = ROOT_DIR / "models"
 FIGURES_DIR = ROOT_DIR / "reports" / "figures"
 
 MODEL_NAME = "cointegrated/rubert-tiny2"
-MAX_LENGTH = 128
+MAX_LENGTH = 256
 RANDOM_SEED = 42
 
-# Единая схема меток для всего пайплайна
 LABEL2ID = {
     "negative": 0,
     "neutral": 1,
@@ -24,7 +23,6 @@ LABEL_NAMES_RU = {
     2: "Позитивный",
 }
 
-# Базовые гиперпараметры обучения
 BATCH_SIZE = 32
 EPOCHS = 3
 LEARNING_RATE_FULL = 3e-5
