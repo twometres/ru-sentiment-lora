@@ -27,3 +27,6 @@ Thumbs.db
 .vscode/
 .idea/
 .env
+
+!models/lora_v2/
+!models/lora_v2/**
