@@ -1,0 +1,29 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# Данные и модели
+data/raw/
+data/processed/
+*.csv
+*.parquet
+*.arrow
+models/*
+!models/.gitkeep
+
+# Системные и IDE файлы
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env
