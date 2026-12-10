@@ -1,38 +1,42 @@
-﻿from fastapi import FastAPI, HTTPException
+from pathlib import Path
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from src.inference import SentimentPredictor
 
 app = FastAPI(
-    title="RU Sentiment Analysis API (rubert-tiny2 + LoRA)",
-    description="REST API для классификации тональности русскоязычных отзывов с поддержкой эмодзи и сленга.",
-    version="1.0.0",
+    title="Context-Aware Russian Sentiment & Sarcasm API",
+    version="3.0.0",
 )
 
 predictor = SentimentPredictor()
+STATIC_DIR = Path(__file__).parent / "static"
 
 
-class ReviewRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=2000, example="Товар огонь 🔥 доставка пушка, рекомендую!")
+class PredictRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=4000)
+    context: str | None = Field(default=None, max_length=1000)
 
 
-class BatchRequest(BaseModel):
-    texts: list[str] = Field(..., min_items=1, max_items=100)
+class BatchPredictRequest(BaseModel):
+    texts: list[str] = Field(..., min_length=1, max_length=128)
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/health")
-def health_check():
-    return {"status": "ok", "model": "rubert-tiny2-lora"}
+def health():
+    return {"status": "ok", "model": "rubert-tiny2-lora-context"}
 
 
 @app.post("/predict")
-def predict_sentiment(req: ReviewRequest):
-    if not req.text.strip():
-        raise HTTPException(status_code=400, detail="Пустой текст отзыва")
-    result = predictor.predict(req.text)
-    result["tokenization"] = predictor.inspect_tokens(req.text)
-    return result
+def predict(req: PredictRequest):
+    return predictor.predict(req.text, product_context=req.context)
 
 
 @app.post("/predict_batch")
-def predict_batch(req: BatchRequest):
+def predict_batch(req: BatchPredictRequest):
     return {"results": [predictor.predict(t) for t in req.texts]}

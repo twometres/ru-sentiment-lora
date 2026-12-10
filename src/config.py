@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
@@ -7,7 +7,7 @@ PROCESSED_DATA_DIR = DATA_DIR / "processed"
 MODELS_DIR = ROOT_DIR / "models"
 FIGURES_DIR = ROOT_DIR / "reports" / "figures"
 
-MODEL_NAME = "cointegrated/rubert-tiny2"
+MODEL_NAME = "DeepPavlov/rubert-base-cased"
 MAX_LENGTH = 256
 RANDOM_SEED = 42
 

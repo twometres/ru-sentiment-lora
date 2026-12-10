@@ -1,0 +1,9 @@
+services:
+  sentiment-api:
+    build: .
+    container_name: sentiment-app
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models/prod_merged:/app/models/prod_merged:ro
+    restart: unless-stopped

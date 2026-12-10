@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>МаркетДемо · Контекстный анализ отзывов и сарказма</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --neg: #dc2626;
+      --neg-bg: #fef2f2;
+      --neu: #d97706;
+      --neu-bg: #fffbeb;
+      --pos: #16a34a;
+      --pos-bg: #f0fdf4;
+      --sarc: #7c3aed;
+      --sarc-bg: #f5f3ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px 86px;
+    }
+    .wrap {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand span {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .product-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .prod-tab {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .prod-tab:hover { border-color: #94a3b8; }
+    .prod-tab.active {
+      border-color: var(--accent);
+      background: #eff6ff;
+    }
+    .prod-tab .p-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .prod-tab .p-price {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .prod-header {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .prod-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 13px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      flex-shrink: 0;
+    }
+    .prod-name {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .prod-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .rating-pill {
+      color: #b45309;
+      background: #fef3c7;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .specs-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .specs-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .specs-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+    }
+    .specs-list li {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed #e2e8f0;
+      padding-bottom: 4px;
+      gap: 12px;
+    }
+    .specs-list li:last-child { border-bottom: none; padding-bottom: 0; }
+    .specs-list span:first-child { color: var(--muted); }
+    .specs-list span:last-child { font-weight: 600; text-align: right; }
+
+    .quick-fills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .q-btn {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .q-btn:hover { background: #e2e8f0; }
+
+    .form-row {
+      margin-bottom: 8px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea {
+      width: 100%;
+      min-height: 88px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 14px;
+      line-height: 1.45;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus, input:focus { border-color: var(--accent); }
+
+    .btn-post {
+      margin-top: 10px;
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-post:hover { opacity: 0.93; }
+    .btn-post:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Фильтры и лента отзывов */
+    .feed-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .feed-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .filters {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .f-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      opacity: 0.78;
+      transition: all 0.15s;
+    }
+    .f-pill:hover, .f-pill.active {
+      opacity: 1;
+      border-color: currentColor;
+    }
+    .f-all { background: #f1f5f9; color: #334155; }
+    .f-pos { background: var(--pos-bg); color: var(--pos); }
+    .f-neu { background: var(--neu-bg); color: var(--neu); }
+    .f-neg { background: var(--neg-bg); color: var(--neg); }
+    .f-sarc { background: var(--sarc-bg); color: var(--sarc); }
+
+    .review-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .review-item {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      background: #ffffff;
+      animation: slideIn 0.2s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .rev-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .rev-author {
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .rev-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .b-0 { background: var(--neg-bg); color: var(--neg); }
+    .b-1 { background: var(--neu-bg); color: var(--neu); }
+    .b-2 { background: var(--pos-bg); color: var(--pos); }
+    .b-3 { background: var(--sarc-bg); color: var(--sarc); }
+
+    .rev-text {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #1e293b;
+      margin-bottom: 8px;
+    }
+    .rev-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: #f8fafc;
+      padding: 6px 9px;
+      border-radius: 7px;
+    }
+    .conflict-note {
+      color: var(--sarc);
+      font-weight: 600;
+    }
+
+    /* Тихая карточка в углу */
+    .corner-spec {
+      position: fixed;
+      right: 14px;
+      bottom: 12px;
+      max-width: 345px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #64748b;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      cursor: pointer;
+      z-index: 50;
+    }
+    .corner-spec strong { color: #334155; }
+    .corner-details {
+      display: none;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: 10.5px;
+    }
+    .corner-spec.open .corner-details { display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">МаркетДемо <span>AI-анализ отзывов</span></div>
+      <div style="font-size: 12.5px; color: var(--muted);">Сопоставление характеристик товара и тональности отзывов</div>
+    </div>
+
+    <div id="productTabs" class="product-tabs"></div>
+
+    <div class="grid">
+      <!-- Левая колонка: Карточка товара и форма отзыва -->
+      <div class="card">
+        <div class="prod-header">
+          <div id="prodIcon" class="prod-icon"></div>
+          <div>
+            <div id="prodName" class="prod-name"></div>
+            <div class="prod-sub">
+              <span id="prodPrice"></span>
+              <span id="prodRating" class="rating-pill"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="specs-box">
+          <div class="specs-title">Заявленные характеристики (контекст модели)</div>
+          <ul id="specsList" class="specs-list"></ul>
+        </div>
+
+        <div style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">Оставить отзыв о товаре</div>
+        <div id="quickFills" class="quick-fills"></div>
+
+        <div class="form-row">
+          <input type="text" id="authorInput" value="Алексей К." placeholder="Ваше имя" />
+        </div>
+        <textarea id="reviewInput" placeholder="Напишите отзыв с учётом заявленных характеристик..."></textarea>
+        <button id="postBtn" class="btn-post" onclick="submitReview()">Опубликовать отзыв</button>
+      </div>
+
+      <!-- Правая колонка: Лента отзывов -->
+      <div class="card">
+        <div class="feed-header">
+          <div class="feed-title">Отзывы покупателей</div>
+        </div>
+        <div id="filters" class="filters"></div>
+        <div id="reviewList" class="review-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Тихая карточка в углу -->
+  <div class="corner-spec" onclick="this.classList.toggle('open')" title="Нажмите для подробностей">
+    <div><strong>rubert-base-cased + LoRA (r=16)</strong> · 11.21M / 189.1M пар. (5.93%)</div>
+    <div>12 слоёв · Test Macro F1: 0.7887 (Acc 79.45%) · Context-Pair</div>
+    <div class="corner-details">
+      • База: <code>DeepPavlov/rubert-base-cased</code> (12 слоёв, d=768, max_len=192)<br/>
+      • LoRA: r=16, alpha=32, 3 247 107 обуч. параметров (1.79%), Focal Loss<br/>
+      • Test (4000): 2 эпохи · r=64, 2 эпохи · Neg F1=0.8181, Neu F1=0.7043, Pos F1=0.8438<br/>
+      • Препроцессинг: RU-demojize + маркеры <code>[ирония]</code> + контекст товара
+    </div>
+  </div>
+
+  <script>
+    const PRODUCTS = [
+      {
+        id: "thermos",
+        icon: "🥤",
+        name: "Термос ArcticSteel 1.0 л",
+        price: "2 490 ₽",
+        contextStr: "Термос 1.0 л, сохранение тепла до 24 часов, нержавеющая сталь, герметичный клапан, доставка 2 дня",
+        specs: [
+          ["Объём", "1.0 литр"],
+          ["Удержание тепла", "до 24 часов"],
+          ["Корпус и клапан", "нержавеющая сталь, герметичный"],
+          ["Доставка", "2 дня"]
+        ],
+        presets: {
+          pos: [
+            "Отличный термос! Залил кипяток утром, даже через сутки чай горячий, клапан не протекает ❤️🔥",
+            "Беру второй раз в походы: заявленные 24 часа держит честно, корпус крепкий 👍",
+            "Внешняя стенка не нагревается вообще, клапан открывается одной рукой, супер!",
+            "Брал в зимний поход на двое суток — через 20 часов чай всё ещё горячий, восторг!",
+            "Крышка-чашка удобная, сталь толстая, за полгода ни одной вмятины ❤️",
+            "Лучший термос за свои деньги: запаха пластика нет, герметичность на высшем уровне!"
+          ],
+          neu: [
+            "Обычный металлический термос на литр, крышка закручивается плотно, без постороннего запаха.",
+            "Упаковка стандартная, колба целая, по весу немного тяжелее пластиковых аналогов.",
+            "Объём ровно литр, в боковой карман рюкзака помещается впритык.",
+            "Крышка закручивается плотно, цвет матовый серый, инструкция на русском языке.",
+            "Клапан разборный, мыть легко, но в посудомойку ставить нельзя.",
+            "Обычный базовый термос без чехла в комплекте, приехал вовремя."
+          ],
+          neg: [
+            "Крышка треснула при первом закручивании, весь стол в кипятке, ужас.",
+            "Через три часа вода уже едва тёплая, корпус сильно греется снаружи 💩",
+            "Клапан подтекает в сумке, залил документы, возврат однозначно.",
+            "Внутри появился металлический привкус и пятна ржавчины после второй мойки 😭",
+            "Кнопка на пробке заклинила на второй день, теперь не открыть.",
+            "Пришёл с вмятиной на дне, тепло не держит совсем, деньги на ветер."
+          ],
+          sarc: [
+            "Замечательный термос, кипяток остывает до комнатной температуры уже через 40 минут, сервис на высшем уровне 👏",
+            "Огромное спасибо за доставку всего за три недели вместо обещанных двух дней 👏",
+            "Ну просто мечта туриста: залил кипяток в 8 утра, в 9 уже пью освежающий холодный чай 🙃",
+            "«Герметичный» клапан отлично освежил все тетради в рюкзаке по дороге на работу, браво!",
+            "Шикарный «термос» на 24 часа: к обеду можно смело охлаждать в нём лимонад ❤️",
+            "Обожаю когда корпус нагревается быстрее самой воды внутри, гениальная инженерия 🤡"
+          ]
+        },
+        reviews: [
+          {
+            author: "Марина В.",
+            text: "Беру второй раз в походы: заявленные 24 часа держит честно, корпус крепкий 🔥",
+            label_id: 2, label: "Позитивный", confidence: 0.9612, latency_ms: 5.4,
+            preprocessed_text: "Беру второй раз в походы: заявленные 24 часа держит честно, корпус крепкий [огонь]"
+          },
+          {
+            author: "Дмитрий С.",
+            text: "Огромное спасибо за доставку всего за три недели вместо обещанных двух дней 👏",
+            label_id: 3, label: "Сарказм", confidence: 0.8450, latency_ms: 6.1,
+            conflict_reason: "Похвала конфликтует с описанием дефекта или заявленными характеристиками товара",
+            preprocessed_text: "Огромное спасибо за доставку всего за три недели вместо обещанных двух дней [аплодисменты]"
+          }
+        ]
+      },
+      {
+        id: "headphones",
+        icon: "🎧",
+        name: "Наушники SoundPulse Pro",
+        price: "5 990 ₽",
+        contextStr: "Беспроводные наушники, автономность 36 часов, активное шумоподавление ANC, Bluetooth 5.3",
+        specs: [
+          ["Автономность", "до 36 часов от одного заряда"],
+          ["Шумоподавление", "активное ANC"],
+          ["Подключение", "Bluetooth 5.3"],
+          ["Вес", "240 г"]
+        ],
+        presets: {
+          pos: [
+            "В метро с шумодавом тишина как в библиотеке, заряжаю раз в 10 дней 🔥",
+            "Связь не отваливается даже через две бетонные стены, звук чистый.",
+            "Басы глубокие, амбушюры мягкие — сижу за компом по 6 часов, уши не устают 👍",
+            "Автономность реально огромная, за две недели посадил только половину заряда!",
+            "Шумоподавление в самолёте спасло, микрофон чёткий, подключаются мгновенно ❤️",
+            "Шикарная посадка и детализация звука, за эту цену конкурентов просто нет!"
+          ],
+          neu: [
+            "Подключаются по блютуз нормально, микрофон для созвонов средний.",
+            "Кейс матовый, заряжается по Type-C, кабель в комплекте короткий.",
+            "По громкости запас обычный, амбушюры из кожзама, сидят плотно.",
+            "Кнопки управления механические, нажимаются с заметным щелчком.",
+            "С телефоном на Android соединились быстро, кодек стандартный AAC.",
+            "Вес лёгкий, складываются пополам, чехла в коробке нет."
+          ],
+          neg: [
+            "Правый наушник хрипит на басах, кейс перестал заряжаться через неделю.",
+            "Связь заикается даже когда телефон лежит в кармане куртки, раздражает 💩",
+            "Через полчаса сильно давят на голову, пластик скрипит при каждом движении.",
+            "Микрофон глухой как из бочки, собеседники вообще ничего не разбирают 😭",
+            "Левый наушник разряжается за 40 минут в ноль, явный брак.",
+            "Шумодав только шипит в ушах и вообще не гасит гул транспорта, ужасно."
+          ],
+          sarc: [
+            "Обожаю когда наушники с заявленными 36 часами работы вырубаются ровно через полчаса ❤️",
+            "«Премиальный» звук как из консервной банки за 6 тысяч рублей, браво!",
+            "Гениальное шумоподавление — слышно даже о чём шепчутся в соседнем вагоне 👏",
+            "Супер автономность, от розетки можно вообще не отходить, лучшая покупка 🙃",
+            "Восторг! Правый наушник сломался на второй день, зато коробочка красивая 🤡",
+            "Замечательный Bluetooth 5.3, теряет телефон на расстоянии вытянутой руки, спасибо!"
+          ]
+        },
+        reviews: [
+          {
+            author: "Илья Р.",
+            text: "Нормальные наушники за свои деньги, сидят удобно, басов хватает.",
+            label_id: 1, label: "Нейтральный", confidence: 0.7840, latency_ms: 5.2,
+            preprocessed_text: "Нормальные наушники за свои деньги, сидят удобно, басов хватает."
+          }
+        ]
+      },
+      {
+        id: "vacuum",
+        icon: "🤖",
+        name: "Робот-пылесос CleanBot X5",
+        price: "18 490 ₽",
+        contextStr: "Робот-пылесос 5000 Па, сухая и влажная уборка, LiDAR-навигация, площадь уборки до 150 м²",
+        specs: [
+          ["Мощность всасывания", "5000 Па"],
+          ["Навигация", "лазерный LiDAR"],
+          ["Площадь уборки", "до 150 м² на одном заряде"],
+          ["Функции", "сухая и влажная уборка"]
+        ],
+        presets: {
+          pos: [
+            "Карту квартиры построил за 5 минут, шерсть с ковра собирает начисто, супер 👍",
+            "Не тупит на чёрных коврах, базу находит с первого раза.",
+            "Лидар строит карту с точностью до сантиметра, в приложении удобно ставить зоны запрета 🔥",
+            "После влажной уборки на плитке ни одного развода, под кровать заезжает легко!",
+            "Мощности хватает с запасом, даже наполнитель из коврика вытягивает начисто ❤️",
+            "Тихий, умный, за два месяца ни разу не застрял, лучший помощник дома!"
+          ],
+          neu: [
+            "Бак для воды небольшой, но на стандартную двушку хватает, приложение на русском.",
+            "Контейнер для пыли стандартный, расходники подходят от прошлой модели.",
+            "Высота корпуса около 9 сантиметров, порожки до 1,5 см переезжает.",
+            "Голосовые оповещения можно убавить в настройках, в комплекте запасная щётка.",
+            "Время полной зарядки от док-станции составляет примерно четыре часа.",
+            "Убирает по зигзагу, пластик глянцевый, пыль на крышке заметна."
+          ],
+          neg: [
+            "Постоянно теряет базу и бьётся о ножки стульев, мощность слабая 💩",
+            "Вода из бака течёт лужей на ламинат, приложение постоянно теряет сеть.",
+            "Намотал штору, выдал ошибку датчика и больше не включается, ужас 😭",
+            "Крошки просто раскидывает боковой щёткой по углам, засасывает через раз.",
+            "Через месяц аккумулятор перестал держать заряд, возвращается на базу через 10 минут.",
+            "Гремит как трактор, карту после каждой уборки сбрасывает заново."
+          ],
+          sarc: [
+            "Супер навигация, заблудился в пустой комнате и разрядился под диваном 👏",
+            "Гениальный аппарат, зажевал провод и два часа жалобно пищал под кроватью 🤡",
+            "Мощность 5000 Па такая впечатляющая, что даже крошки от печенья оставляет на месте 👏",
+            "«Умная» влажная уборка оставила шикарные лужи на новом ламинате, браво ❤️",
+            "Обожаю каждый вечер искать этого разведчика под шкафами, лучшая покупка 🙃",
+            "Прекрасный LiDAR, со всего разгона таранит ножки стола и теряет базу, восторг!"
+          ]
+        },
+        reviews: []
+      },
+      {
+        id: "jacket",
+        icon: "🧥",
+        name: "Куртка мембранная StormShield",
+        price: "7 290 ₽",
+        contextStr: "Мембранная куртка, водонепроницаемость 10000 мм, ветрозащита, проклеенные швы",
+        specs: [
+          ["Водонепроницаемость", "10 000 мм (защита от ливня)"],
+          ["Швы", "полностью проклеенные"],
+          ["Защита от ветра", "мембрана WindStop"],
+          ["Сезон", "весна / осень"]
+        ],
+        presets: {
+          pos: [
+            "Попал под сильный ливень — внутри абсолютно сухо, ветер не продувает 🔥❤️",
+            "В осенний шторм гулял с собакой час — внутри тепло и сухо, мембрана рабочая!",
+            "На ветру вообще не продувается, капюшон сидит плотно.",
+            "Проклеенные швы реально держат воду, молния плавная, сидит по фигуре идеально 👍",
+            "Лёгкая, дышит при быстрой ходьбе, под дождём капли просто скатываются с ткани!",
+            "Отличная куртка для межсезонья, карманы глубокие и тёплые, покупкой доволен!"
+          ],
+          neu: [
+            "Ткань плотная, фурнитура обычная, на прохладную осень подойдёт.",
+            "Молния пластиковая, карманы глубокие, пошив аккуратный.",
+            "Размер соответствует таблице, внутри сетчатый подклад, утяжки по низу есть.",
+            "Цвет тёмно-синий матовый, капюшон не отстёгивается, убирается в воротник.",
+            "Манжеты на липучках, длина до середины бедра, вес лёгкий.",
+            "Пришла сложенной в пакет, после отпаривания заломы разгладились."
+          ],
+          neg: [
+            "После первой стирки мембрана пошла пузырями, молния заедает 😭",
+            "Из всех швов торчат нитки, кнопки отлетели в первый вечер.",
+            "Промокает под обычным мелким дождём за пятнадцать минут, ткань дубовая 💩",
+            "Маломерит на два размера, в плечах жмёт, швы кривые.",
+            "Внутри создаётся эффект парника, вся спина мокрая через десять минут ходьбы.",
+            "Бегунок на главной молнии сломался при первой примерке, качество ужасное."
+          ],
+          sarc: [
+            "Шикарная «водонепроницаемая» куртка, промокла насквозь за пять минут моросящего дождя 🙃",
+            "Великолепное качество, швы разошлись в первый же день прогулки 👏",
+            "Шикарная защита от дождя, через десять минут прогулки футболку можно было выжимать 🙃",
+            "Замечательный крой: рукава по локоть, зато в плечах как мешок, лучшая покупка!",
+            "Обожаю когда «ветрозащитная» куртка продувается насквозь при лёгком ветерке ❤️",
+            "Браво производителю, после первого дождя мембрана облезла хлопьями, восторг 🤡"
+          ]
+        },
+        reviews: []
+      }
+    ];
+
+    let currentIdx = 0;
+    let activeFilter = "all";
+
+    function calcRating(reviews) {
+      if (!reviews.length) return "Нет оценок";
+      const scoreMap = { 2: 5.0, 1: 3.5, 0: 1.0, 3: 1.0 };
+      const sum = reviews.reduce((acc, r) => acc + (scoreMap[r.label_id] || 3.0), 0);
+      return "★ " + (sum / reviews.length).toFixed(1);
+    }
+
+    function renderTabs() {
+      const box = document.getElementById("productTabs");
+      box.innerHTML = PRODUCTS.map((p, idx) => `
+        <button class="prod-tab ${idx === currentIdx ? 'active' : ''}" onclick="selectProduct(${idx})">
+          <div class="p-title">${p.icon} ${p.name}</div>
+          <div class="p-price">
+            <span>${p.price}</span>
+            <span>${calcRating(p.reviews)} (${p.reviews.length})</span>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function selectProduct(idx) {
+      currentIdx = idx;
+      activeFilter = "all";
+      const p = PRODUCTS[idx];
+      document.getElementById("prodIcon").textContent = p.icon;
+      document.getElementById("prodName").textContent = p.name;
+      document.getElementById("prodPrice").textContent = p.price;
+      document.getElementById("prodRating").textContent = calcRating(p.reviews);
+
+      document.getElementById("specsList").innerHTML = p.specs
+        .map(([k, v]) => `<li><span>${k}</span><span>${v}</span></li>`)
+        .join("");
+
+      document.getElementById("quickFills").innerHTML = `
+        <button class="q-btn" onclick="fillRandom('pos')">+ Позитив 🎲</button>
+        <button class="q-btn" onclick="fillRandom('neu')">~ Нейтральный 🎲</button>
+        <button class="q-btn" onclick="fillRandom('neg')">− Негативный 🎲</button>
+        <button class="q-btn" onclick="fillRandom('sarc')">⚡ Сарказм 🎲</button>
+      `;
+
+      document.getElementById("reviewInput").value = p.presets.sarc[0];
+      renderTabs();
+      renderReviews();
+    }
+
+    function fillRandom(cat) {
+      const pool = PRODUCTS[currentIdx].presets[cat];
+      const ta = document.getElementById("reviewInput");
+      const cur = ta.value.trim();
+      const cand = pool.filter(x => x !== cur);
+      const list = cand.length ? cand : pool;
+      ta.value = list[Math.floor(Math.random() * list.length)];
+    }
+
+    function setFilter(f) {
+      activeFilter = f;
+      renderReviews();
+    }
+
+    function renderReviews() {
+      const list = PRODUCTS[currentIdx].reviews;
+      const cnt = { 2: 0, 1: 0, 0: 0, 3: 0 };
+      list.forEach(r => { cnt[r.label_id] = (cnt[r.label_id] || 0) + 1; });
+
+      document.getElementById("prodRating").textContent = calcRating(list);
+
+      document.getElementById("filters").innerHTML = `
+        <button class="f-pill f-all ${activeFilter === 'all' ? 'active' : ''}" onclick="setFilter('all')">Все (${list.length})</button>
+        <button class="f-pill f-pos ${activeFilter === 2 ? 'active' : ''}" onclick="setFilter(2)">Позитивные (${cnt[2]})</button>
+        <button class="f-pill f-neu ${activeFilter === 1 ? 'active' : ''}" onclick="setFilter(1)">Нейтральные (${cnt[1]})</button>
+        <button class="f-pill f-neg ${activeFilter === 0 ? 'active' : ''}" onclick="setFilter(0)">Негативные (${cnt[0]})</button>
+        <button class="f-pill f-sarc ${activeFilter === 3 ? 'active' : ''}" onclick="setFilter(3)">Саркастические (${cnt[3]})</button>
+      `;
+
+      const filtered = activeFilter === "all" ? list : list.filter(r => r.label_id === activeFilter);
+      const container = document.getElementById("reviewList");
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="color: var(--muted); font-size: 13.5px; padding: 24px 0; text-align: center;">В этой категории пока нет отзывов. Оставьте отзыв слева!</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(r => `
+        <div class="review-item">
+          <div class="rev-top">
+            <span class="rev-author">${r.author}</span>
+            <span class="rev-badge b-${r.label_id}">${r.label} · ${(r.confidence * 100).toFixed(1)}%</span>
+          </div>
+          <div class="rev-text">${r.text}</div>
+          <div class="rev-meta">
+            ${r.conflict_reason ? `<div class="conflict-note">⚡ Контекстный конфликт: ${r.conflict_reason}</div>` : ""}
+            <div>Вход модели: <code>${r.preprocessed_text}</code> · Инференс: ${r.latency_ms} мс</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function submitReview() {
+      const text = document.getElementById("reviewInput").value.trim();
+      const author = document.getElementById("authorInput").value.trim() || "Покупатель";
+      if (!text) return;
+
+      const btn = document.getElementById("postBtn");
+      btn.disabled = true;
+      btn.textContent = "Анализ тональности...";
+
+      try {
+        const p = PRODUCTS[currentIdx];
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, context: p.contextStr })
+        });
+        const data = await res.json();
+
+        p.reviews.unshift({
+          author,
+          text,
+          label_id: data.label_id,
+          label: data.label,
+          confidence: data.confidence,
+          latency_ms: data.latency_ms,
+          conflict_reason: data.conflict_reason,
+          preprocessed_text: data.preprocessed_text
+        });
+
+        activeFilter = "all";
+        document.getElementById("reviewInput").value = "";
+        renderTabs();
+        renderReviews();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Опубликовать отзыв";
+      }
+    }
+
+    selectProduct(0);
+  </script>
+</body>
+</html>
