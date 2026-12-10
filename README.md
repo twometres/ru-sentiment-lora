@@ -1,7 +1,4 @@
-# 🎭 Сервис анализа тональности русскоязычных отзывов с детектором скрытого сарказма (Вариант № 1)
-
-**Курсовая работа по дисциплине «Прикладные задачи искусственного интеллекта».**  
-**Автор:** Чубаров А. Р.
+#Сервис анализа тональности русскоязычных отзывов
 
 ![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.5-EE4C2C?logo=pytorch&logoColor=white)
